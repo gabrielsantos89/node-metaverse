@@ -21,6 +21,8 @@ import { GroupBan } from '../GroupBan';
 import type { GroupInviteEvent } from '../../events/GroupInviteEvent';
 import type { GroupProfileReplyEvent } from '../../events/GroupProfileReplyEvent';
 import { GroupNoticeAttachment } from '../GroupNoticeAttachment';
+import { LeaveGroupRequestMessage } from '../messages/LeaveGroupRequest';
+import type { LeaveGroupReplyMessage } from '../messages/LeaveGroupReply';
 
 export class GroupCommands extends CommandsBase
 {
@@ -484,5 +486,35 @@ public async sendGroupNotice(
             public MaturePublish = groupProfileReply.GroupData.MaturePublish;
             public OwnerRole = groupProfileReply.GroupData.OwnerRole;
         };
+    }
+
+    public async leaveGroup(groupID: UUID | string): Promise<boolean>
+    {
+        if (typeof groupID === 'string')
+        {
+            groupID = new UUID(groupID);
+        }
+
+        const msg = new LeaveGroupRequestMessage();
+        msg.AgentData = {
+            AgentID: this.agent.agentID,
+            SessionID: this.circuit.sessionID
+        };
+        msg.GroupData = {
+            GroupID: groupID
+        };
+
+        this.circuit.sendMessage(msg, PacketFlags.Reliable);
+
+        const reply = await this.circuit.waitForMessage<LeaveGroupReplyMessage>(Message.LeaveGroupReply, 10000, (lgr: LeaveGroupReplyMessage): FilterResponse =>
+        {
+            if ((groupID as UUID).equals(lgr.GroupData.GroupID))
+            {
+                return FilterResponse.Finish;
+            }
+            return FilterResponse.NoMatch;
+        });
+
+        return reply.GroupData.Success;
     }
 }
