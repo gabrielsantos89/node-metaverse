@@ -525,6 +525,21 @@ export class EventQueueClient
                                         this.clientEvents.onLandStatReplyEvent.next(evt);
                                         break;
                                     }
+                                    case 'AgentDropGroup':
+                                    {
+                                        // O bot foi removido/saiu de um grupo (ex: apos leaveGroup()).
+                                        // Sem evento dedicado na lib ainda, entao so logamos de forma
+                                        // discreta em vez de cair no "Unhandled event" generico.
+                                        const dropData = Array.isArray(event.body?.AgentData) ? event.body.AgentData[0] : event.body?.AgentData;
+                                        console.log(`Group dropped: ${dropData?.GroupID ?? 'unknown'}`);
+                                        break;
+                                    }
+                                    case 'ForceCloseChatterBoxSession':
+                                    {
+                                        // A SL fecha a sessao de chat associada (ex: chat do grupo apos sair).
+                                        // Nao exige nenhuma acao do bot.
+                                        break;
+                                    }
                                     default:
                                         console.log('Unhandled event:');
                                         console.log(JSON.stringify(event, null, 4));
